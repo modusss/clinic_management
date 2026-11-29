@@ -1,13 +1,12 @@
 <% if (doctor? current_user) %>
   <%# Doctor navbar: only today. No links to other days. Location selector only. No "Ir para atendimento". %>
-  <%# ESSENTIAL: clinic-navbar--doctor uses main.css grid/flex — do not revert to flex-wrap + order-* (breaks desktop logo/badge overlap). %>
+  <%# ESSENTIAL: clinic-navbar--doctor uses main.css grid/flex — do not revert to flex-wrap + order-* (breaks desktop logo overlap). %>
   <header class="navbar-fixed clinic-navbar clinic-navbar--doctor relative bg-gradient-to-r from-emerald-900 via-emerald-800 to-emerald-700 py-4 shadow-md z-50" style="width:100%;">
     <div class="clinic-navbar__container mx-auto px-4 sm:px-6 lg:px-8">
       <div class="clinic-navbar__row">
         <div class="clinic-navbar__brand">
           <h1 class="clinic-navbar__brand-title text-white text-xl font-bold m-0">
             <%= link_to "LPóticas", clinic_management.index_today_path, class: "text-white hover:text-emerald-300 clinic-navbar__brand-name" %>
-            <span class="clinic-navbar__badge">atendimentos</span>
           </h1>
           <%# ESSENTIAL: Location selector for doctors - Interno + their allowed externals. High prominence for context. %>
           <% if doctor_service_location_options.present? && doctor_service_location_options.size > 1 %>
@@ -78,7 +77,7 @@
 
         <div class="clinic-navbar__logo">
           <h1 class="clinic-navbar__brand-title text-white text-xl font-bold m-0">
-            <%= link_to raw("LPóticas <span class='clinic-navbar__badge ml-1'>atendimentos</span>"),
+            <%= link_to "LPóticas",
                         (current_account&.clinic_only? ? clinic_management.index_by_referral_services_path(user_referral) : main_app.root_path),
                         class: "text-white hover:text-emerald-300 clinic-navbar__brand-name" %>
           </h1>
@@ -255,7 +254,6 @@
       <div class="clinic-navbar__logo">
         <h1 class="clinic-navbar__brand-title text-white text-2xl font-bold m-0">
           <%= link_to "LPóticas", main_app.root_path, class: "text-white hover:text-emerald-300 clinic-navbar__brand-name" %>
-          <span class="clinic-navbar__badge">atendimentos</span>
         </h1>
       </div>
 
