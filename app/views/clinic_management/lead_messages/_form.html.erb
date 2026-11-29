@@ -20,7 +20,17 @@
       <% if !referral?(current_user) && can_manage_lead_messages? %>
         <div class="field mb-4">
           <%= form.label :message_type, "Tipo da mensagem", class: "block text-gray-700 text-sm font-bold mb-2" %>
-          <%= form.select :message_type, ClinicManagement::LeadMessage.message_types.map { |key, value| [key.humanize, key] }, {}, { class: "shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" } %>
+          <div data-controller="lead-message-type" data-lead-message-type-details-value="<%= lead_message_type_details.to_json %>">
+            <%= form.select :message_type, grouped_options_for_select(lead_message_type_groups, message.message_type || "confirmação"), {}, { class: "shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline", aria: { describedby: "lead-message-type-details" }, data: { lead_message_type_target: "select", action: "change->lead-message-type#update" } } %>
+            <% details = lead_message_type_details[message.message_type || "confirmação"] %>
+            <div id="lead-message-type-details" class="mt-3 p-3 bg-gray-50 border border-gray-200 rounded text-sm text-gray-700" aria-live="polite">
+              <p class="font-bold mb-2">Como esta mensagem funciona</p>
+              <p class="mb-2"><strong>Quando será programada:</strong> <span data-lead-message-type-target="when"><%= details&.[](1) %></span></p>
+              <p class="mb-2"><strong>Quem receberá:</strong> <span data-lead-message-type-target="audience"><%= details&.[](2) %></span></p>
+              <p data-lead-message-type-target="description"><%= details&.[](3) %></p>
+              <p class="text-xs text-gray-500 mt-2">O envio automático depende das configurações, da elegibilidade do paciente e da fila de mensagens. O horário efetivo pode variar.</p>
+            </div>
+          </div>
         </div>
       <% end %>
 

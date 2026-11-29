@@ -1,6 +1,37 @@
 module ClinicManagement
   module MessagesHelper
 
+    LEAD_MESSAGE_TYPE_DETAILS = {
+      "Antes do atendimento" => {
+        "confirmação" => ["Confirmação — 1 dia antes", "Na véspera do atendimento", "Pacientes agendados", "Solicita a confirmação de presença para o dia seguinte."],
+        "lembrete" => ["Lembrete — no mesmo dia", "No dia do atendimento", "Pacientes agendados que ainda não compareceram", "Lembra ao paciente do atendimento marcado para hoje."]
+      },
+      "Recuperação de pacientes ausentes" => {
+        "recuperação_mesmo_dia" => ["Recuperação — no mesmo dia", "No dia do atendimento", "Pacientes ausentes elegíveis", "Incentiva o comparecimento ou um novo agendamento."],
+        "remarcação" => ["Remarcação — 1 dia depois", "No dia seguinte à data agendada", "Pacientes que não compareceram", "Incentiva a remarcação do atendimento perdido."],
+        "recuperação_dois_dias" => ["Recuperação — 2 dias depois", "2 dias após a data agendada", "Pacientes ausentes elegíveis", "Incentiva um novo agendamento."],
+        "recuperação_sete_dias" => ["Recuperação — 7 dias depois", "7 dias após a data agendada", "Pacientes ausentes elegíveis", "Retoma o contato com quem não compareceu."],
+        "recuperação_quinze_dias" => ["Recuperação — 15 dias depois", "15 dias após a data agendada", "Pacientes ausentes elegíveis", "Oferece uma nova oportunidade de atendimento."],
+        "recuperação_dois_meses" => ["Recuperação — 2 meses depois", "2 meses de calendário após a data agendada", "Pacientes ausentes elegíveis", "Busca reativar pacientes que perderam o atendimento."]
+      },
+      "Após o atendimento" => {
+        "pós_atendimento" => ["Pós-atendimento — 1 dia depois", "No dia seguinte ao atendimento", "Pacientes com presença registrada", "Permite agradecer a presença ou solicitar uma avaliação."]
+      },
+      "Outras mensagens" => {
+        "outro" => ["Outro — mensagem personalizada", "Sem intervalo automático definido pelo tipo", "Conforme utilização", "Mensagem personalizada para uso conforme a necessidade."]
+      }
+    }.freeze
+
+    def lead_message_type_groups
+      LEAD_MESSAGE_TYPE_DETAILS.map do |group, types|
+        [group, types.filter_map { |key, details| [details.first, key] if LeadMessage.message_types.key?(key) }]
+      end
+    end
+
+    def lead_message_type_details
+      LEAD_MESSAGE_TYPE_DETAILS.values.reduce({}, :merge)
+    end
+
     # Human-readable label for one value stored in appointment.messages_sent.
     # ESSENTIAL: Meta automation persists meta:API_SLUG; UI must show display_title / LeadMessage name.
     #
