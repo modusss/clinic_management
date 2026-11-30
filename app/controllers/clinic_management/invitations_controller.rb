@@ -1347,7 +1347,7 @@ module ClinicManagement
       # When multi_service_locations_enabled is false, only internal services are returned.
       # For referral users: only returns services for locations they are allowed to use.
       def next_services(service_location_id = nil)
-        scope = Service.where("date >= ?", Date.current).order(date: :asc)
+        scope = Service.where(canceled: [false, nil]).where("date >= ?", Date.current).order(date: :asc)
         loc_id = service_location_id.presence
         if referral?(current_user) && loc_id.present?
           allowed_ids = user_referral.allowed_service_locations.pluck(:id).map(&:to_s)

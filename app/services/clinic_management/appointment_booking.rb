@@ -18,6 +18,9 @@ module ClinicManagement
     # @return [Array<ClinicManagement::Appointment>]
     def create_consecutive!(appointment_attributes:, starting_at: nil)
       service.with_lock do
+        # Recheck under the lock: the service may have been canceled after the modal opened.
+        raise UnavailableTime, "Este atendimento foi cancelado. Escolha outra data ou horário." if service.canceled?
+
         times = resolved_times(appointment_attributes.size, starting_at)
         appointment_attributes.each_with_index.map do |attributes, index|
           scheduled_at = times[index]

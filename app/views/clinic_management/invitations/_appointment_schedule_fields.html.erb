@@ -1,6 +1,7 @@
-<% services = Array(local_assigns.fetch(:services)) %>
+<% services = Array(local_assigns.fetch(:services)).compact.reject(&:canceled?) %>
 <% selected_service = local_assigns[:fixed_service] || local_assigns[:selected_service] %>
 <% selected_service = services.find { |item| item.id.to_s == selected_service.to_s } unless selected_service.respond_to?(:id) %>
+<% selected_service = nil if selected_service&.canceled? %>
 <% form_id = "new_invitation" %>
 <% modal_id = "invitation-schedule-modal" %>
 <% selected_label = selected_service.present? ? display_service_name(selected_service) : nil %>

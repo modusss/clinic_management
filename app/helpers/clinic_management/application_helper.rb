@@ -143,7 +143,7 @@ module ClinicManagement
     # @param services [Array, ActiveRecord::Relation]
     # @return [Array<Hash>] [{ date:, weekday:, date_str:, items: [...] }, ...]
     def group_services_for_slot_modal(services)
-      list = Array(services).compact
+      list = Array(services).compact.reject(&:canceled?)
       return [] if list.blank?
 
       # ESSENTIAL: Slot rows read service.service_type.name when multiple types are active.
