@@ -1,8 +1,11 @@
   module ClinicManagement
     class PrescriptionsController < ApplicationController
       before_action :set_appointment, except: [:index_today, :generate_order_pdf, :search_index_today, :index_next, :index_before, :force_confirmation_today, :force_confirmation_next, :force_reminder_today, :confirmation_jobs_status, :cancel_confirmation_queue]
-      skip_before_action :redirect_doctor_users, only: [:index_today, :show_today, :new_today, :edit_today, :update, :create, :search_index_today]
+      skip_before_action :redirect_doctor_users, if: -> { %w[index_today show_today new_today edit_today update create search_index_today].include?(action_name) || (action_name == "pdf" && !user_signed_in?) }
       skip_before_action :authenticate_user!, only: [:pdf]
+      # ESSENTIAL: only a verified external PDF fetch bypasses session role redirects.
+      prepend_before_action :authorize_prescription_pdf!, only: [:pdf]
+      skip_before_action :redirect_referral_users, only: [:pdf], if: -> { !user_signed_in? }
       before_action :set_view_type, only: [:index_today, :index_next, :index_before]
       include GeneralHelper, PrescriptionsHelper
       include MessagesHelper
@@ -254,8 +257,11 @@
 
       def pdf
         @prescription = @appointment.prescription
-        # ESSENTIAL: Public PDF (no session) — same account resolution as other clinic engine actions.
-        @account = current_account || Account.first
+        return head :not_found unless @prescription && @prescription.id.to_s == params[:id].to_s
+        # Never resolve an external PDF against an unrelated default account.
+        @account = current_account
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["Referrer-Policy"] = "no-referrer"
         # ESSENTIAL: Footer must use clinic contact/logo (Organização → Contato da clínica), not ótica.
         @company_contact = @account&.account_clinic_contact_info
 
@@ -369,9 +375,12 @@
 
       def send_whatsapp
         @prescription = @appointment.prescription
-        pdf_url = pdf_appointment_prescription_url(@appointment, format: :pdf, host: Rails.application.config.action_mailer.default_url_options[:host])
+        return head :not_found unless @prescription && current_account
+        token = PrescriptionPdfAccess.generate(prescription: @prescription, account: current_account)
+        pdf_url = pdf_appointment_prescription_url(@appointment, @prescription, format: :pdf,
+                                                   token: token, host: Rails.application.config.action_mailer.default_url_options[:host])
         phone = @appointment.lead.phone
-        response = helpers.send_api_zap_pdf(pdf_url, "Dados do teste de vista optométrico", phone, false)
+        response = helpers.send_api_zap_pdf(pdf_url, "Dados do teste de vista optométrico", phone, false, account: current_account)
 
         respond_to do |format|
           format.js do
@@ -387,6 +396,22 @@
       end
 
       private
+
+      # Session users retain existing role checks; anonymous callers need a
+      # short-lived token scoped to both route IDs and the sending account.
+      def authorize_prescription_pdf!
+        if user_signed_in?
+          return head :forbidden unless current_account && helpers.current_membership
+          return
+        end
+
+        return head :unauthorized unless request.format.pdf?
+
+        account_id = PrescriptionPdfAccess.account_id(token: params[:token],
+          appointment_id: params[:appointment_id], prescription_id: params[:id])
+        @current_account = Account.find_by(id: account_id, clinic_module_enabled: true) if account_id
+        head :unauthorized unless @current_account
+      end
 
       def clinic_confirmation_channel_available?
         account = Account.first
